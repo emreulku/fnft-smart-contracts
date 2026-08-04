@@ -1,0 +1,28 @@
+{
+  "name": "fnft-project",
+  "version": "1.0.0",
+  "description": "Smart contract implementation accompanying \"From Paper to F-NFT: A Modern and Practical Approach to Real Estate Ownership and Governance\" (Abaci & Ulku).",
+  "main": "index.js",
+  "author": "Ismet Abaci, Eyup Emre Ulku",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/emreulku/fnft-smart-contracts"
+  },
+  "scripts": {
+    "compile": "hardhat compile",
+    "compile:sandboxed": "node scripts/compile.js",
+    "test": "hardhat test",
+    "test:sandboxed": "hardhat test --no-compile",
+    "test:gas": "REPORT_GAS=true hardhat test",
+    "test:gas:sandboxed": "REPORT_GAS=true hardhat test --no-compile"
+  },
+  "keywords": [],
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^4.9.6",
+    "@openzeppelin/contracts-upgradeable": "^4.9.6",
+    "hardhat": "^2.28.0",
+    "solc": "^0.8.20"
+  }
+}

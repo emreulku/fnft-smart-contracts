@@ -1,0 +1,78 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> fnft-project@1.0.0 test:sandboxed
+> hardhat test --no-compile
+
+
+  F-NFT Real Estate System v8 (static-analysis remediation and deterministic measurements)
+    0. Deployment and initialization guards
+      ✔ rejects deploying AssetManager with a zero Asset NFT address
+      ✔ rejects deploying AssetManager with a zero share-token implementation address
+      ✔ rejects deploying Election with a zero AssetManager address
+      ✔ rejects initializing a share token with a zero AssetManager address
+    1. Asset minting (Figure 2)
+      ✔ allows the government to mint a property NFT
+      ✔ rejects minting by non-government accounts
+      ✔ rejects double-minting the same tokenId
+    2. Fractionalization: deploys a real ERC-20 clone (Figure 2 & 7)
+      ✔ locks the Asset NFT and mints a genuine ERC-20 token with correct balances
+      ✔ rejects fractionalizing the same asset twice
+      ✔ rejects mismatched holders/amounts array lengths
+      ✔ rejects fractionalizing with an empty holder list
+      ✔ PREVIOUSLY VULNERABLE: rejects fractionalization when the total initial share amount is zero
+    3. Standard ERC-20 compliance
+      ✔ supports transfer, approve, and transferFrom
+      ✔ rejects transferring more shares than owned
+      ✔ rejects transferring shares to the zero address
+    4. Governance: snapshot-based weighted voting with quorum and finalization (Figure 4 & 8)
+      ✔ tallies weighted votes proportional to snapshot ownership
+      ✔ PREVIOUSLY VULNERABLE: rejects reuse of the same shares for a second vote after transferring them to a new address
+      ✔ PREVIOUSLY VULNERABLE (same-block snapshot manipulation): a share transfer mined in the SAME block as proposal creation cannot influence the snapshot
+      ✔ rejects voting from an address holding no shares at the snapshot
+      ✔ rejects double voting from the same address
+      ✔ rejects votes cast after the deadline
+      ✔ rejects an invalid option index
+      ✔ rejects proposal creation for a non-fractionalized asset
+      ✔ rejects proposal creation from non-government accounts
+      ✔ rejects zero-duration proposals
+      ✔ rejects an empty description
+      ✔ rejects fewer than two options
+      ✔ rejects an empty option string
+      ✔ rejects a zero quorum threshold
+      ✔ rejects proposal creation when the share token had no supply at the snapshot block
+      ✔ finalizes a proposal as Succeeded when quorum is met, and records the winning option
+      ✔ finalizes a proposal as QuorumNotMet when participation is below the quorum threshold
+      ✔ finalizes an equal highest tally as Tied without selecting an option by array order
+      ✔ rejects finalizing before the deadline
+      ✔ rejects finalizing the same proposal twice
+    5. Tax rate governance and pull-payment tax claims
+      ✔ applies a default 10% tax rate at fractionalization
+      ✔ allows only the government (owner) to update the tax rate
+      ✔ rejects a tax rate above 100%
+      ✔ PREVIOUSLY VULNERABLE: tax is accumulated for pull-payment rather than pushed synchronously, so a non-receiving government address cannot block rent distribution
+      ✔ lets the government claim accumulated tax via claimTax()
+      ✔ rejects claimTax when there is nothing to claim
+      ✔ rejects claimTax from non-government accounts
+    6. Pull-payment rent distribution for holders (Figure 5)
+      ✔ distributes rent proportionally and lets holders claim their own share
+      ✔ PREVIOUSLY VULNERABLE: an ETH-rejecting holder cannot block rent distribution or other holders' claims
+      ✔ rejects zero-value rent deposits
+      ✔ preserves the total-supply invariant across transfers, claims, and further deposits
+      ✔ keeps the sum of holder claims within the distributable pool under integer-rounding remainder
+      ✔ rejects claimRent when the caller has nothing to claim
+    7. Redemption and re-fractionalization lifecycle
+      ✔ allows a sole shareholder to redeem the underlying NFT (after approving the burn)
+      ✔ rejects redemption when caller does not own all shares
+      ✔ deploys a fresh share-token clone (no stale state) if re-fractionalized after redemption
+    8. Scalability: gas cost of rent deposit vs. number of fractional holders
+      [scalability] distributeRent gas (single run) — 3 holders: 75981, 50 holders: 75981, 100 holders: 75981
+      ✔ keeps distributeRent gas within a tight tolerance regardless of holder count (O(1) deposit)
+
+
+  52 passing (3s)
+
+npm notice
+npm notice New minor version of npm available! 11.9.0 -> 11.19.0
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.19.0
+npm notice To update run: npm install -g npm@11.19.0
+npm notice

@@ -1,0 +1,12 @@
+holders,status,repeats,fractionalize_min,fractionalize_max,fractionalize_mean,fractionalize_stddev,distributeRent_min,distributeRent_max,distributeRent_mean,distributeRent_stddev,error
+1,success,3,523432,523432,523432.0,0.0,75981,75981,75981.0,0.0,
+3,success,3,729683,729683,729683.0,0.0,75981,75981,75981.0,0.0,
+10,success,3,1451535,1451535,1451535.0,0.0,75981,75981,75981.0,0.0,
+25,success,3,2998380,2998380,2998380.0,0.0,75981,75981,75981.0,0.0,
+50,success,3,5576625,5576625,5576625.0,0.0,75981,75981,75981.0,0.0,
+100,success,3,10733595,10733595,10733595.0,0.0,75981,75981,75981.0,0.0,
+150,success,3,15891316,15891316,15891316.0,0.0,75981,75981,75981.0,0.0,
+153,success,3,16200790,16200790,16200790.0,0.0,75981,75981,75981.0,0.0,
+154,failed,1,,,,,,,,,"Transaction reverted without a reason string"
+160,failed,1,,,,,,,,,"Transaction reverted without a reason string"
+200,failed,1,,,,,,,,,"Transaction reverted without a reason string"
