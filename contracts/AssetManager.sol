@@ -8,22 +8,8 @@ import "@openzeppelin/contracts/proxy/Clones.sol";
 import "./interfaces/IFractionalShareToken.sol";
 
 /// @title AssetManager
-/// @notice Locks a single Asset NFT (ERC-721) and fractionalizes it by deploying a dedicated,
-///         standards-compliant ERC-20 share token (FractionalShareToken) for that property via
-///         a minimal-proxy clone (EIP-1167), as illustrated in Figure 7 of the manuscript.
-/// @dev This is a revised design relative to the initial internal-ledger implementation. Each
-///      tokenized property now has its own genuine ERC-20 token contract (rather than a shared
-///      internal balance mapping inside AssetManager), which:
-///      (a) correctly matches the manuscript's description of an ERC-20-based fractionalization
-///          mechanism instead of only being "ERC-20-style";
-///      (b) gives each property's shares independent wallet/exchange compatibility;
-///      (c) via FractionalShareToken's ERC20Votes extension, provides snapshot-based governance
-///          weight, eliminating the "transfer-then-revote" double-voting vulnerability that
-///          existed in the previous live-balance-based design;
-///      (d) via FractionalShareToken's pull-payment claimRent(), eliminates the push-payment
-///          denial-of-service risk of the previous distributeRent() implementation.
-///      Clone deployment (rather than one full contract deployment per property) keeps the
-///      marginal gas cost of tokenizing an additional property low and roughly constant.
+/// @notice Manages NFT custody and deploys one ERC-20 share token per property.
+/// @dev Share tokens use EIP-1167 minimal-proxy clones.
 contract AssetManager is Ownable, ReentrancyGuard {
     IERC721 public immutable assetNFT;
     address public immutable shareTokenImplementation;
@@ -48,11 +34,7 @@ contract AssetManager is Ownable, ReentrancyGuard {
         shareTokenImplementation = shareTokenImplementationAddress;
     }
 
-    /// @notice Locks the Asset NFT in this contract and deploys a dedicated ERC-20 share-token
-    ///         clone for it, minting `amounts[i]` shares to each `initialHolders[i]`. Mirrors
-    ///         "Use AssetManager to fractionalize NFT" (Figure 2) followed by the batch
-    ///         assignment shown in Figure 3, combined into a single atomic call so that the
-    ///         asset is never left in a fractionalized-but-undistributed intermediate state.
+    /// @notice Locks an NFT and allocates shares in one atomic transaction.
     function fractionalize(
         uint256 tokenId,
         address[] calldata initialHolders,
@@ -87,10 +69,7 @@ contract AssetManager is Ownable, ReentrancyGuard {
         emit Fractionalized(tokenId, shareToken, total);
     }
 
-    /// @notice Updates the tax withholding rate applied to future rent deposits for a given
-    ///         asset. Restricted to the Government actor (contract owner), directly addressing
-    ///         the review finding that the previous design allowed the rent-paying tenant to
-    ///         choose their own tax rate.
+    /// @notice Updates the tax rate for future rent deposits.
     function setTaxRate(uint256 tokenId, uint256 newBps) external onlyOwner {
         require(shareTokenOf[tokenId] != address(0), "AssetManager: not fractionalized");
         require(newBps <= 10000, "AssetManager: invalid tax rate");
@@ -99,13 +78,7 @@ contract AssetManager is Ownable, ReentrancyGuard {
         emit TaxRateUpdated(tokenId, old, newBps);
     }
 
-    /// @notice Accepts a rental payment, withholds tax at the asset's configured rate, and
-    ///         deposits the remainder into the property's share token for holders to claim
-    ///         proportionally via claimRent(). Mirrors Figure 5. The tax portion is credited
-    ///         to an internal `pendingTax` accumulator rather than sent directly to the
-    ///         Government, so that a Government address which is a contract that rejects ETH
-    ///         (or is temporarily unable to receive it) cannot block rent distribution --
-    ///         mirroring the same pull-payment fix already applied to holder distributions.
+    /// @notice Withholds tax and deposits net rent for proportional claims.
     function distributeRent(uint256 tokenId) external payable nonReentrant {
         address shareToken = shareTokenOf[tokenId];
         require(shareToken != address(0), "AssetManager: not fractionalized");
@@ -124,10 +97,7 @@ contract AssetManager is Ownable, ReentrancyGuard {
         emit RentDistributed(tokenId, msg.value, taxAmount);
     }
 
-    /// @notice Lets the Government (contract owner) pull accumulated tax revenue. Replaces
-    ///         the previous synchronous push-transfer to owner() inside distributeRent, which
-    ///         would have reverted (blocking rent distribution for every asset) if the
-    ///         Government address were ever a contract unable to receive ETH.
+    /// @notice Lets the contract owner claim accumulated tax.
     function claimTax() external onlyOwner nonReentrant {
         uint256 amount = pendingTax;
         require(amount > 0, "AssetManager: nothing to claim");
@@ -137,12 +107,7 @@ contract AssetManager is Ownable, ReentrancyGuard {
         emit TaxClaimed(owner(), amount);
     }
 
-    /// @notice Redeems the underlying Asset NFT once the caller holds 100% of its fractional
-    ///         shares. The caller must first approve this contract to burn their shares
-    ///         (`shareToken.approve(assetManager, totalSupply)`), following the standard
-    ///         ERC-20 approve-then-act pattern. Clears the tokenId => shareToken mapping so
-    ///         that any future re-fractionalization deploys a brand-new clone with fresh
-    ///         storage, avoiding stale-holder-list carryover from a previous ownership cycle.
+    /// @notice Burns the complete approved supply and returns the underlying NFT.
     function redeemNFT(uint256 tokenId) external nonReentrant {
         address shareToken = shareTokenOf[tokenId];
         require(shareToken != address(0), "AssetManager: not fractionalized");

@@ -6,11 +6,9 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 
 /// @title Asset
 /// @notice Represents a single real-estate property as a unique, non-fungible token.
-/// @dev Implements the ERC-721 standard, as illustrated in Figure 6 (Class diagram of
-///      Asset Smart Contract) of the accompanying manuscript. Deployment and minting are
-///      restricted to the Government actor (the contract owner), consistent with Section 3.7.1.
+/// @dev Minting is restricted to the contract owner.
 contract Asset is ERC721, Ownable {
-    /// @dev GPS coordinates and off-chain metadata reference for each minted property.
+    /// @dev Stores an apartment identifier and integer-encoded coordinates.
     struct PropertyInfo {
         string apartmentId;
         int256 latitudeE6; // latitude * 1e6, stored as integer to avoid floating point on-chain
@@ -25,7 +23,6 @@ contract Asset is ERC721, Ownable {
     constructor() ERC721("RealEstateAsset", "REA") {}
 
     /// @notice Mints a new real-estate NFT representing a physical property.
-    /// @dev Corresponds to the "Mint Asset NFT" interaction in Figure 2 of the manuscript.
     function mint(
         address to,
         uint256 tokenId,
@@ -34,9 +31,9 @@ contract Asset is ERC721, Ownable {
         int256 longitudeE6
     ) external onlyOwner {
         require(!_properties[tokenId].exists, "Asset: tokenId already minted");
-        _safeMint(to, tokenId);
         _properties[tokenId] = PropertyInfo(apartmentId, latitudeE6, longitudeE6, true);
         emit AssetMinted(to, tokenId, apartmentId);
+        _safeMint(to, tokenId);
     }
 
     function propertyInfo(uint256 tokenId) external view returns (PropertyInfo memory) {

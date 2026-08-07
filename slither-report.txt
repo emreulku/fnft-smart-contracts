@@ -1,0 +1,146 @@
+Problem executing hardhat: npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+npm notice
+npm notice New minor version of npm available! 11.9.0 -> 11.19.0
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.19.0
+npm notice To update run: npm install -g npm@11.19.0
+npm notice
+
+
+AssetManager.fractionalize(uint256,address[],uint256[],string) (contracts/AssetManager.sol#38-70) uses arbitrary from in transferFrom: assetNFT.transferFrom(assetNFT.ownerOf(tokenId),address(this),tokenId) (contracts/AssetManager.sol#54)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#arbitrary-from-in-transferfrom
+
+AssetManager.redeemNFT(uint256) (contracts/AssetManager.sol#111-126) uses a dangerous strict equality:
+	- require(bool,string)(token.balanceOf(msg.sender) == supply,AssetManager: caller does not own all shares) (contracts/AssetManager.sol#118)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
+
+Contract locking ether found:
+	Contract RevertingReceiver (contracts/mocks/RevertingReceiver.sol#6-17) has payable functions:
+	 - RevertingReceiver.receive() (contracts/mocks/RevertingReceiver.sol#7-9)
+	But does not have a function to withdraw the ether
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#contracts-that-lock-ether
+
+Reentrancy in AssetManager.fractionalize(uint256,address[],uint256[],string) (contracts/AssetManager.sol#38-70):
+	External calls:
+	- assetNFT.transferFrom(assetNFT.ownerOf(tokenId),address(this),tokenId) (contracts/AssetManager.sol#54)
+	State variables written after the call(s):
+	- shareTokenOf[tokenId] = shareToken (contracts/AssetManager.sol#57)
+	AssetManager.shareTokenOf (contracts/AssetManager.sol#17) can be used in cross function reentrancies:
+	- AssetManager.setTaxRate(uint256,uint256) (contracts/AssetManager.sol#73-79)
+	- AssetManager.shareTokenOf (contracts/AssetManager.sol#17)
+Reentrancy in AssetManager.redeemNFT(uint256) (contracts/AssetManager.sol#111-126):
+	External calls:
+	- token.burnFrom(msg.sender,supply) (contracts/AssetManager.sol#120)
+	State variables written after the call(s):
+	- delete shareTokenOf[tokenId] (contracts/AssetManager.sol#121)
+	AssetManager.shareTokenOf (contracts/AssetManager.sol#17) can be used in cross function reentrancies:
+	- AssetManager.setTaxRate(uint256,uint256) (contracts/AssetManager.sol#73-79)
+	- AssetManager.shareTokenOf (contracts/AssetManager.sol#17)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-1
+
+RevertingReceiver.callAsSelf(address,bytes).target (contracts/mocks/RevertingReceiver.sol#12) lacks a zero-check on :
+		- (success,ret) = target.call(data) (contracts/mocks/RevertingReceiver.sol#13)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+
+Reentrancy in AssetManager.fractionalize(uint256,address[],uint256[],string) (contracts/AssetManager.sol#38-70):
+	External calls:
+	- assetNFT.transferFrom(assetNFT.ownerOf(tokenId),address(this),tokenId) (contracts/AssetManager.sol#54)
+	State variables written after the call(s):
+	- taxBpsOf[tokenId] = 1000 (contracts/AssetManager.sol#58)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-2
+
+Election.vote(uint256,uint256) (contracts/Election.sol#105-120) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(p.exists,Election: unknown proposal) (contracts/Election.sol#107)
+	- require(bool,string)(block.timestamp <= p.deadline,Election: voting period ended) (contracts/Election.sol#108)
+	- require(bool,string)(optionIndex < p.options.length,Election: invalid option index) (contracts/Election.sol#109)
+	- require(bool,string)(! p.hasVoted[msg.sender],Election: already voted) (contracts/Election.sol#110)
+Election.finalizeProposal(uint256) (contracts/Election.sol#123-163) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(p.exists,Election: unknown proposal) (contracts/Election.sol#125)
+	- require(bool,string)(block.timestamp > p.deadline,Election: voting period not yet ended) (contracts/Election.sol#126)
+	- require(bool,string)(! p.finalized,Election: already finalized) (contracts/Election.sol#127)
+Election.optionVotes(uint256,uint256) (contracts/Election.sol#165-170) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(p.exists,Election: unknown proposal) (contracts/Election.sol#167)
+	- require(bool,string)(optionIndex < p.options.length,Election: invalid option index) (contracts/Election.sol#168)
+Election.proposalInfo(uint256) (contracts/Election.sol#172-204) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(p.exists,Election: unknown proposal) (contracts/Election.sol#190)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+
+5 different versions of Solidity are used:
+	- Version constraint ^0.8.0 is used by:
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/governance/utils/IVotesUpgradeable.sol#3)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/interfaces/IERC5267Upgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/interfaces/IERC5805Upgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/interfaces/IERC6372Upgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20PermitUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20VotesUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/token/ERC20/extensions/IERC20MetadataUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/token/ERC20/extensions/IERC20PermitUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/utils/ContextUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/utils/CountersUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/utils/StringsUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/utils/cryptography/ECDSAUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/utils/math/MathUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/utils/math/SafeCastUpgradeable.sol#5)
+		-^0.8.0 (node_modules/@openzeppelin/contracts-upgradeable/utils/math/SignedMathUpgradeable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/access/Ownable.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/governance/utils/IVotes.sol#3)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/proxy/Clones.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/security/ReentrancyGuard.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/token/ERC20/IERC20.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/token/ERC721/ERC721.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/token/ERC721/IERC721.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/token/ERC721/IERC721Receiver.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/token/ERC721/extensions/IERC721Metadata.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/utils/Context.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/utils/Strings.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/utils/introspection/ERC165.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/utils/introspection/IERC165.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/utils/math/Math.sol#4)
+		-^0.8.0 (node_modules/@openzeppelin/contracts/utils/math/SignedMath.sol#4)
+	- Version constraint ^0.8.2 is used by:
+		-^0.8.2 (node_modules/@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol#4)
+	- Version constraint ^0.8.1 is used by:
+		-^0.8.1 (node_modules/@openzeppelin/contracts-upgradeable/utils/AddressUpgradeable.sol#4)
+		-^0.8.1 (node_modules/@openzeppelin/contracts/utils/Address.sol#4)
+	- Version constraint ^0.8.8 is used by:
+		-^0.8.8 (node_modules/@openzeppelin/contracts-upgradeable/utils/cryptography/EIP712Upgradeable.sol#4)
+	- Version constraint ^0.8.20 is used by:
+		-^0.8.20 (contracts/Asset.sol#2)
+		-^0.8.20 (contracts/AssetManager.sol#2)
+		-^0.8.20 (contracts/Election.sol#2)
+		-^0.8.20 (contracts/FractionalShareToken.sol#2)
+		-^0.8.20 (contracts/interfaces/IFractionalShareToken.sol#2)
+		-^0.8.20 (contracts/mocks/RevertingReceiver.sol#2)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#different-pragma-directives-are-used
+
+Version constraint ^0.8.20 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- VerbatimInvalidDeduplication
+	- FullInlinerNonExpressionSplitArgumentEvaluationOrder
+	- MissingSideEffectsOnSelectorAccess.
+It is used by:
+	- ^0.8.20 (contracts/Asset.sol#2)
+	- ^0.8.20 (contracts/AssetManager.sol#2)
+	- ^0.8.20 (contracts/Election.sol#2)
+	- ^0.8.20 (contracts/FractionalShareToken.sol#2)
+	- ^0.8.20 (contracts/interfaces/IFractionalShareToken.sol#2)
+	- ^0.8.20 (contracts/mocks/RevertingReceiver.sol#2)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#incorrect-versions-of-solidity
+
+Low level call in AssetManager.claimTax() (contracts/AssetManager.sol#101-108):
+	- (sent,None) = address(owner()).call{value: amount}() (contracts/AssetManager.sol#105)
+Low level call in FractionalShareToken.claimRent() (contracts/FractionalShareToken.sol#69-77):
+	- (sent,None) = address(msg.sender).call{value: amount}() (contracts/FractionalShareToken.sol#74)
+Low level call in RevertingReceiver.callAsSelf(address,bytes) (contracts/mocks/RevertingReceiver.sol#12-16):
+	- (success,ret) = target.call(data) (contracts/mocks/RevertingReceiver.sol#13)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+
+FractionalShareToken (contracts/FractionalShareToken.sol#11-127) should inherit from IFractionalShareToken (contracts/interfaces/IFractionalShareToken.sol#10-27)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-inheritance
+. analyzed (44 contracts with 100 detectors), 17 result(s) found

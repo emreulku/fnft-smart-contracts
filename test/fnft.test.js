@@ -43,7 +43,7 @@ async function mintAndFractionalize(ctx, tokenId, holders, amounts, symbol = "FN
 
 const YES_NO = ["yes", "no"];
 
-describe("F-NFT Real Estate System v8 (static-analysis remediation and deterministic measurements)", function () {
+describe("F-NFT real estate system", function () {
   const TOKEN_ID = 1;
   const TOTAL_SHARES = 1000n;
 
@@ -93,7 +93,7 @@ describe("F-NFT Real Estate System v8 (static-analysis remediation and determini
     });
   });
 
-  describe("1. Asset minting (Figure 2)", function () {
+  describe("1. Asset minting", function () {
     it("allows the government to mint a property NFT", async function () {
       const ctx = await deployFullSystem();
       await expect(
@@ -120,7 +120,7 @@ describe("F-NFT Real Estate System v8 (static-analysis remediation and determini
     });
   });
 
-  describe("2. Fractionalization: deploys a real ERC-20 clone (Figure 2 & 7)", function () {
+  describe("2. Fractionalization", function () {
     it("locks the Asset NFT and mints a genuine ERC-20 token with correct balances", async function () {
       const ctx = await deployFullSystem();
       const shareToken = await mintAndFractionalize(
@@ -165,7 +165,7 @@ describe("F-NFT Real Estate System v8 (static-analysis remediation and determini
       ).to.be.revertedWith("AssetManager: no holders provided");
     });
 
-    it("PREVIOUSLY VULNERABLE: rejects fractionalization when the total initial share amount is zero", async function () {
+    it("rejects fractionalization when the total initial share amount is zero", async function () {
       const ctx = await deployFullSystem();
       await ctx.asset.connect(ctx.government).mint(ctx.government.address, TOKEN_ID, "APT-101", 0, 0);
       await ctx.asset.connect(ctx.government).approve(await ctx.assetManager.getAddress(), TOKEN_ID);
@@ -209,7 +209,7 @@ describe("F-NFT Real Estate System v8 (static-analysis remediation and determini
     });
   });
 
-  describe("4. Governance: snapshot-based weighted voting with quorum and finalization (Figure 4 & 8)", function () {
+  describe("4. Snapshot-based weighted governance", function () {
     it("tallies weighted votes proportional to snapshot ownership", async function () {
       const ctx = await deployFullSystem();
       await mintAndFractionalize(
@@ -232,7 +232,7 @@ describe("F-NFT Real Estate System v8 (static-analysis remediation and determini
       expect(info.totalVotes).to.equal(1000n);
     });
 
-    it("PREVIOUSLY VULNERABLE: rejects reuse of the same shares for a second vote after transferring them to a new address", async function () {
+    it("rejects reuse of the same shares after they are transferred", async function () {
       const ctx = await deployFullSystem();
       const shareToken = await mintAndFractionalize(ctx, TOKEN_ID, [ctx.owner1.address], [TOTAL_SHARES]);
 
@@ -250,7 +250,7 @@ describe("F-NFT Real Estate System v8 (static-analysis remediation and determini
       expect(await ctx.election.optionVotes(proposalId, 0)).to.equal(1000n);
     });
 
-    it("PREVIOUSLY VULNERABLE (same-block snapshot manipulation): a share transfer mined in the SAME block as proposal creation cannot influence the snapshot", async function () {
+    it("prevents same-block transfers from changing the proposal snapshot", async function () {
       const ctx = await deployFullSystem();
       const shareToken = await mintAndFractionalize(ctx, TOKEN_ID, [ctx.owner1.address], [TOTAL_SHARES]);
 
@@ -512,7 +512,7 @@ describe("F-NFT Real Estate System v8 (static-analysis remediation and determini
       ).to.be.revertedWith("AssetManager: invalid tax rate");
     });
 
-    it("PREVIOUSLY VULNERABLE: tax is accumulated for pull-payment rather than pushed synchronously, so a non-receiving government address cannot block rent distribution", async function () {
+    it("prevents a non-receiving government address from blocking rent distribution", async function () {
       const ctx = await deployFullSystem();
       const badGovernment = await ctx.RevertingReceiver.connect(ctx.government).deploy();
       await badGovernment.waitForDeployment();
@@ -589,7 +589,7 @@ describe("F-NFT Real Estate System v8 (static-analysis remediation and determini
     });
   });
 
-  describe("6. Pull-payment rent distribution for holders (Figure 5)", function () {
+  describe("6. Pull-based rent distribution", function () {
     it("distributes rent proportionally and lets holders claim their own share", async function () {
       const ctx = await deployFullSystem();
       const shareToken = await mintAndFractionalize(
@@ -617,7 +617,7 @@ describe("F-NFT Real Estate System v8 (static-analysis remediation and determini
       expect(await shareToken.claimableRent(ctx.owner1.address)).to.equal(0n);
     });
 
-    it("PREVIOUSLY VULNERABLE: an ETH-rejecting holder cannot block rent distribution or other holders' claims", async function () {
+    it("prevents an ETH-rejecting holder from blocking other claims", async function () {
       const ctx = await deployFullSystem();
       const badReceiver = await ctx.RevertingReceiver.connect(ctx.government).deploy();
       await badReceiver.waitForDeployment();
@@ -706,6 +706,25 @@ describe("F-NFT Real Estate System v8 (static-analysis remediation and determini
   });
 
   describe("7. Redemption and re-fractionalization lifecycle", function () {
+    it("does not expose a holder-accessible burn function", async function () {
+      const ctx = await deployFullSystem();
+      const shareToken = await mintAndFractionalize(ctx, TOKEN_ID, [ctx.owner1.address], [TOTAL_SHARES]);
+
+      expect(shareToken.interface.getFunction("burn(uint256)")).to.equal(null);
+      expect(await shareToken.totalSupply()).to.equal(TOTAL_SHARES);
+    });
+
+    it("rejects burnFrom calls from addresses other than AssetManager", async function () {
+      const ctx = await deployFullSystem();
+      const shareToken = await mintAndFractionalize(ctx, TOKEN_ID, [ctx.owner1.address], [TOTAL_SHARES]);
+
+      await shareToken.connect(ctx.owner1).approve(ctx.outsider.address, TOTAL_SHARES);
+      await expect(
+        shareToken.connect(ctx.outsider).burnFrom(ctx.owner1.address, TOTAL_SHARES)
+      ).to.be.revertedWith("Ownable: caller is not the owner");
+      expect(await shareToken.totalSupply()).to.equal(TOTAL_SHARES);
+    });
+
     it("allows a sole shareholder to redeem the underlying NFT (after approving the burn)", async function () {
       const ctx = await deployFullSystem();
       const shareToken = await mintAndFractionalize(ctx, TOKEN_ID, [ctx.owner1.address], [TOTAL_SHARES]);
@@ -792,11 +811,7 @@ describe("F-NFT Real Estate System v8 (static-analysis remediation and determini
       const gasWith50 = await deployWithNHolders(50, 102);
       const gasWith100 = await deployWithNHolders(100, 103);
 
-      // Single-run measurement (not a repeated/statistical experiment -- see manuscript
-      // Section 3.X.4 for the corresponding, appropriately hedged prose). We assert a tight
-      // ±10% tolerance band around the 3-holder baseline, which the O(1) accumulator design is
-      // expected to satisfy trivially (a genuinely O(n) design, as in the pre-fix
-      // implementation, would fail this bound by roughly 30x at 100 holders).
+      // Check that rent-deposit gas remains stable as the holder count grows.
       const tolerance = Number(gasWith3) * 0.1;
       expect(Number(gasWith50)).to.be.closeTo(Number(gasWith3), tolerance);
       expect(Number(gasWith100)).to.be.closeTo(Number(gasWith3), tolerance);

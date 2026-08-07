@@ -1,5 +1,5 @@
 /**
- * Reproducible scalability experiment for Table Z / Table Y of the manuscript.
+ * Reproducible holder-scalability experiment.
  *
  * Measures gas cost of AssetManager.fractionalize() and AssetManager.distributeRent() as a
  * function of the number of initial fractional holders. Successful configurations are
@@ -62,8 +62,7 @@ async function main() {
     let failure = null;
 
     for (let r = 0; r < REPEATS; r++) {
-      // Fresh AssetManager per repeat so that pendingTax / storage warm-up effects (see
-      // manuscript Section 3.X.4) do not bias later repeats relative to earlier ones.
+      // Use a fresh AssetManager so storage warm-up does not bias later repeats.
       const { asset, assetManager } = await deployFreshSystem(government);
 
       const holders = [];

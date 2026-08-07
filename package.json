@@ -1,7 +1,7 @@
 {
   "name": "fnft-project",
   "version": "1.0.0",
-  "description": "Smart contract implementation accompanying \"From Paper to F-NFT: A Modern and Practical Approach to Real Estate Ownership and Governance\" (Abaci & Ulku).",
+  "description": "Prototype for a rule-based framework for governance-aware and reversible fractional real estate ownership.",
   "main": "index.js",
   "author": "Ismet Abaci, Eyup Emre Ulku",
   "license": "MIT",
@@ -15,7 +15,9 @@
     "test": "hardhat test",
     "test:sandboxed": "hardhat test --no-compile",
     "test:gas": "REPORT_GAS=true hardhat test",
-    "test:gas:sandboxed": "REPORT_GAS=true hardhat test --no-compile"
+    "test:gas:sandboxed": "REPORT_GAS=true hardhat test --no-compile",
+    "experiment:scalability": "hardhat run scripts/scalability.js --network hardhat",
+    "experiment:governance": "hardhat run scripts/governance-experiments.js --network hardhat"
   },
   "keywords": [],
   "devDependencies": {

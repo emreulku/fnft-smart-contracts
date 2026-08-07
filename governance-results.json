@@ -1,0 +1,233 @@
+{
+  "generatedAt": "2026-08-07T16:44:53.600Z",
+  "scenarios": [
+    {
+      "name": "Equal, two-holder tie",
+      "distribution": "500-500",
+      "quorumPercent": 50,
+      "yesVotes": 500,
+      "noVotes": 500,
+      "outcome": "Tied",
+      "winningOption": null,
+      "gas": {
+        "createProposal": 298578,
+        "votes": [
+          112519,
+          95431
+        ],
+        "finalizeProposal": 102063
+      }
+    },
+    {
+      "name": "Equal, two-holder partial turnout",
+      "distribution": "500-500",
+      "quorumPercent": 1,
+      "yesVotes": 500,
+      "noVotes": 0,
+      "outcome": "Succeeded",
+      "winningOption": "yes",
+      "gas": {
+        "createProposal": 343488,
+        "votes": [
+          112519
+        ],
+        "finalizeProposal": 82153
+      }
+    },
+    {
+      "name": "Equal, five-holder majority",
+      "distribution": "5 x 200",
+      "quorumPercent": 60,
+      "yesVotes": 600,
+      "noVotes": 400,
+      "outcome": "Succeeded",
+      "winningOption": "yes",
+      "gas": {
+        "createProposal": 298650,
+        "votes": [
+          112519,
+          78319,
+          78319,
+          95431,
+          78331
+        ],
+        "finalizeProposal": 82153
+      }
+    },
+    {
+      "name": "Equal, five-holder quorum shortfall",
+      "distribution": "5 x 200",
+      "quorumPercent": 80,
+      "yesVotes": 600,
+      "noVotes": 0,
+      "outcome": "QuorumNotMet",
+      "winningOption": null,
+      "gas": {
+        "createProposal": 343524,
+        "votes": [
+          112519,
+          78319,
+          78319
+        ],
+        "finalizeProposal": 72982
+      }
+    },
+    {
+      "name": "Equal, ten-holder tie",
+      "distribution": "10 x 100",
+      "quorumPercent": 50,
+      "yesVotes": 500,
+      "noVotes": 500,
+      "outcome": "Tied",
+      "winningOption": null,
+      "gas": {
+        "createProposal": 298578,
+        "votes": [
+          112519,
+          78319,
+          78319,
+          78319,
+          78319,
+          95431,
+          78331,
+          78331,
+          78331,
+          78331
+        ],
+        "finalizeProposal": 102063
+      }
+    },
+    {
+      "name": "Equal, ten-holder quorum shortfall",
+      "distribution": "10 x 100",
+      "quorumPercent": 30,
+      "yesVotes": 200,
+      "noVotes": 0,
+      "outcome": "QuorumNotMet",
+      "winningOption": null,
+      "gas": {
+        "createProposal": 343512,
+        "votes": [
+          112519,
+          78319
+        ],
+        "finalizeProposal": 72982
+      }
+    },
+    {
+      "name": "Concentrated, majority opposed",
+      "distribution": "600-200-100-100",
+      "quorumPercent": 50,
+      "yesVotes": 400,
+      "noVotes": 600,
+      "outcome": "Succeeded",
+      "winningOption": "no",
+      "gas": {
+        "createProposal": 298686,
+        "votes": [
+          112519,
+          78319,
+          78319,
+          95431
+        ],
+        "finalizeProposal": 102065
+      }
+    },
+    {
+      "name": "Concentrated, minorities only",
+      "distribution": "600-200-100-100",
+      "quorumPercent": 50,
+      "yesVotes": 400,
+      "noVotes": 0,
+      "outcome": "QuorumNotMet",
+      "winningOption": null,
+      "gas": {
+        "createProposal": 298674,
+        "votes": [
+          112519,
+          78319,
+          78319
+        ],
+        "finalizeProposal": 72982
+      }
+    },
+    {
+      "name": "Fragmented, one versus thirty",
+      "distribution": "1 x 400; 60 x 10",
+      "quorumPercent": 50,
+      "yesVotes": 400,
+      "noVotes": 300,
+      "outcome": "Succeeded",
+      "winningOption": "yes",
+      "gas": {
+        "createProposal": 298674,
+        "votes": [
+          112519,
+          95431,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331,
+          78331
+        ],
+        "finalizeProposal": 82153
+      }
+    }
+  ],
+  "operationScaling": [
+    {
+      "holders": 3,
+      "createProposal": 298494,
+      "vote": 112519,
+      "finalizeProposal": 82153
+    },
+    {
+      "holders": 10,
+      "createProposal": 298494,
+      "vote": 112519,
+      "finalizeProposal": 82153
+    },
+    {
+      "holders": 25,
+      "createProposal": 298494,
+      "vote": 112519,
+      "finalizeProposal": 82153
+    },
+    {
+      "holders": 50,
+      "createProposal": 298494,
+      "vote": 112519,
+      "finalizeProposal": 82153
+    },
+    {
+      "holders": 100,
+      "createProposal": 298494,
+      "vote": 112519,
+      "finalizeProposal": 82153
+    }
+  ]
+}

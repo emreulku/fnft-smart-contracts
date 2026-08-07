@@ -6,30 +6,8 @@ import "./AssetManager.sol";
 import "./interfaces/IFractionalShareToken.sol";
 
 /// @title Election
-/// @notice Implements weighted, snapshot-based governance for fractional owners of a
-///         tokenized property, as depicted in Figure 4 (Voting on Asset-Related Decisions)
-///         and Figure 8 (Class diagram of Election Smart Contract) of the manuscript.
-/// @dev This contract is more accurately described as a *snapshot-based weighted voting
-///      mechanism* than a full decentralized governance/DAO system: it records proposals and
-///      tallies weighted votes against a fixed option list and a quorum threshold, but does
-///      not itself execute any on-chain action as a consequence of a proposal's outcome.
-///      Automated execution of accepted proposals (e.g., triggering a maintenance payment or
-///      a policy change) is identified as future work.
-///
-///      Security-relevant design points added after review of earlier versions include:
-///      1. Snapshot manipulation within the proposal-creation block: recording
-///         `snapshotBlock = block.number` at proposal creation is insufficient, because
-///         OpenZeppelin's checkpoint system stores at most one checkpoint per block, and any
-///         later transaction *within that same block* (e.g., a share transfer) would overwrite
-///         the checkpoint that `getPastVotes` reads for that block, silently changing the
-///         effective snapshot after the proposal was created. This contract instead uses
-///         `block.number - 1`, i.e., the state as of the end of the previous, already-final
-///         block, which cannot be altered by any transaction submitted after the proposal.
-///      2. Free-text vote choices (e.g., "yes" vs. "Yes" vs. "YES") in an earlier version could
-///         silently fragment vote tallies. Proposals now define a fixed list of options at
-///         creation time, and votes are cast by option index.
-///      3. A proposal requires a positive quorum and non-zero total supply at its snapshot.
-///         Equal highest tallies produce an explicit Tied state rather than array-order bias.
+/// @notice Implements weighted, snapshot-based voting for fractional owners.
+/// @dev Records outcomes but does not execute property-management actions.
 contract Election is Ownable {
     AssetManager public immutable assetManager;
 
@@ -46,8 +24,8 @@ contract Election is Ownable {
         string description;
         string[] options;
         uint256 deadline;
-        uint256 snapshotBlock; // = creation block - 1; immutable, cannot be manipulated post-creation
-        uint256 quorumBps; // minimum participation, in basis points of total supply at snapshot
+        uint256 snapshotBlock; // Previous finalized block.
+        uint256 quorumBps; // Required participation in basis points.
         uint256 totalVotes;
         mapping(address => bool) hasVoted;
         mapping(uint256 => uint256) optionVotes;
@@ -78,9 +56,7 @@ contract Election is Ownable {
         assetManager = AssetManager(assetManagerAddress);
     }
 
-    /// @notice Creates a new governance proposal for a specific tokenized asset, with a fixed
-    ///         list of voting options and a quorum requirement (in basis points of the
-    ///         property's total share supply at the snapshot block).
+    /// @notice Creates a proposal with fixed options and a quorum.
     function createProposal(
         uint256 tokenId,
         string calldata description,
@@ -112,16 +88,12 @@ contract Election is Ownable {
         p.shareToken = shareToken;
         p.description = description;
         p.deadline = block.timestamp + durationSeconds;
-        // Use the previous, already-finalized block as the snapshot so that no transaction
-        // submitted at or after proposal creation (including within the same block) can alter
-        // the checkpoint this proposal reads. See contract-level NatSpec, point 1.
+        // Use a finalized block so later transactions cannot change the snapshot.
         p.snapshotBlock = snapshotBlock;
         p.quorumBps = quorumBps;
         p.exists = true;
         p.state = ProposalState.Active;
-        // Copied element-by-element rather than via direct calldata->storage array assignment:
-        // the Solidity legacy codegen does not support copying nested calldata dynamic arrays
-        // (an array of strings) directly to storage in a single assignment.
+        // Copy each dynamic string into storage.
         for (uint256 i = 0; i < options.length; i++) {
             p.options.push(options[i]);
         }
@@ -129,8 +101,7 @@ contract Election is Ownable {
         emit ProposalCreated(proposalId, tokenId, shareToken, description, options, p.deadline, p.snapshotBlock, quorumBps);
     }
 
-    /// @notice Casts a weighted vote for option `optionIndex`, using the caller's checkpointed
-    ///         share balance as of the proposal's (already-final, pre-creation) snapshot block.
+    /// @notice Casts a vote using the caller's snapshot balance.
     function vote(uint256 proposalId, uint256 optionIndex) external {
         Proposal storage p = _proposals[proposalId];
         require(p.exists, "Election: unknown proposal");
@@ -148,12 +119,7 @@ contract Election is Ownable {
         emit VoteCast(proposalId, msg.sender, optionIndex, weight);
     }
 
-    /// @notice Finalizes a proposal after its deadline has passed: determines whether quorum
-    ///         was met (against the share token's total supply at the snapshot block) and, if
-    ///         so, records the option with the most weighted votes as the winner. Callable by
-    ///         anyone once the deadline has passed, since the outcome is fully determined by
-    ///         already-cast, on-chain votes. If two or more options share the highest tally,
-    ///         the proposal is recorded as Tied rather than selecting an option by array order.
+    /// @notice Finalizes a proposal after its deadline.
     function finalizeProposal(uint256 proposalId) external {
         Proposal storage p = _proposals[proposalId];
         require(p.exists, "Election: unknown proposal");
