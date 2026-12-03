@@ -5,3 +5,4 @@ coverage/
 .env
 standard-json-input.json
 standard-json-output.json
+revision-results/
