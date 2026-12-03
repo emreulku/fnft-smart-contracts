@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-// NOT RUNTIME-VALIDATED: forge is unavailable in the current execution
-// environment. This draft has only been checked with solc 0.8.20. Do not cite
-// it as executed evidence until `forge test` succeeds and the run parameters
-// and seed are recorded.
+// RUNTIME-VALIDATED: executed with Foundry 1.10.1, Solidity 0.8.20,
+// evm_version = "paris", invariant runs = 256, depth = 50, and fixed seed
+// 0x20261203. Passed with zero property violations. Canonical GitHub Actions
+// run: 47183425219 (commit c0e0eb3bd7e9fec92974b51b8d0af8b0f8096e9b).
 
 import "../../contracts/Asset.sol";
 import "../../contracts/AssetManager.sol";

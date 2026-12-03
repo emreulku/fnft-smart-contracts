@@ -92,9 +92,23 @@ the strictly stronger `successfulActions > 0`, which guarantees
 `handlerCalls() > 0` as a side effect. Removed the redundant check rather than
 rewrite it.
 
-Decision Gate 1 stays open until a rerun shows a clean `forge test` execution
-across all five families, with the Foundry version, run counts, depth, and
-seed recorded.
+## Decision Gate 1 -- Closed
+
+Decision Gate 1 closed after GitHub Actions run 47183425219 (commit
+`c0e0eb3bd7e9fec92974b51b8d0af8b0f8096e9b`, branch `jssse-revision-invariants`)
+came back clean: `Ran 6 test suites in 32.75s: 6 tests passed, 0 failed, 0
+skipped`. Foundry 1.10.1 ran the I1-I5 stateful-invariant campaigns with 256
+runs, depth 50, the fixed seed `0x20261203`, and `evm_version = "paris"`. All
+five invariant families and the smoke test passed with zero property
+violations, failed tests, or skipped tests. Artifact
+`foundry-revision-results-47183425219` (sha256
+`7bd4e38eb0c2fd8757c12141098b78747cb5afeb59b3471880059bf1bf54ce5a`) holds the
+full logs.
+
+The two issues found along the way (missing `IERC721Receiver` support in the
+test contracts, and the redundant/misplaced coverage check in I2, both
+described above) were confined to the test harness. Neither required a
+change to any production contract.
 
 I5 covers the functional side of DR4/DR5 -- snapshot, vote accounting,
 quorum, ties, finalization -- through R5-R7. DR10 is a separate
@@ -113,12 +127,14 @@ family, and the combined test log, all under `revision-results/foundry/`. If
 one family fails, the script keeps going and runs the rest -- it only exits
 nonzero at the very end, once everything scheduled has actually run.
 
-One more thing worth flagging: the `afterInvariant()` coverage checks are
-provisional until we've seen a real run. Forge calls that hook at the end of
-each invariant campaign, so if it fails, we need to work out whether that's a
-genuine property violation or just the fuzzer never wandering into some
-branch -- and fix the latter with explicit targeting or a deterministic
-reachability test, not by watering down the invariant itself.
+One more thing worth flagging for any future change to these files: the
+`afterInvariant()` coverage checks all held in the closing run above, but
+that's not a permanent guarantee. Forge calls that hook at the end of each
+invariant campaign, so if it ever fails after a contract or handler change,
+work out whether that's a genuine property violation or just the fuzzer
+never wandering into some branch -- and fix the latter with explicit
+targeting or a deterministic reachability test, not by watering down the
+invariant itself.
 
 ## Running this in CI
 
