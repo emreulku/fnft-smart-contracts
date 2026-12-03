@@ -17,7 +17,8 @@
     "test:gas": "REPORT_GAS=true hardhat test",
     "test:gas:sandboxed": "REPORT_GAS=true hardhat test --no-compile",
     "experiment:scalability": "hardhat run scripts/scalability.js --network hardhat",
-    "experiment:governance": "hardhat run scripts/governance-experiments.js --network hardhat"
+    "experiment:governance": "hardhat run scripts/governance-experiments.js --network hardhat",
+    "revision:hardhat": "bash scripts/run-hardhat-revision.sh"
   },
   "keywords": [],
   "devDependencies": {

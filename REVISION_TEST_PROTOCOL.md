@@ -114,6 +114,28 @@ I5 covers the functional side of DR4/DR5 -- snapshot, vote accounting,
 quorum, ties, finalization -- through R5-R7. DR10 is a separate
 gas/scalability question and isn't touched here.
 
+## Decision Gate 2 -- Canonical Hardhat reproduction
+
+Decision Gate 2 uses `scripts/run-hardhat-revision.sh` and the
+`hardhat-revision.yml` workflow to compile the contracts with Solidity 0.8.20,
+the optimizer enabled for 200 runs, and `evmVersion = "paris"`; execute the 59
+deterministic tests; and regenerate the gas report, holder-scalability results,
+and governance results from the same checked-out commit. The workflow retains
+the resolved environment, compiler settings, raw logs, generated CSV/JSON/MD
+outputs, and contract hashes as one CI artifact.
+
+The gate is not closed by a local diagnostic run. It closes only after the
+Node.js 20 GitHub Actions job completes and its artifact has been checked for:
+
+- 59 passing deterministic tests with no skipped or failing tests;
+- `evmVersion = "paris"`, optimizer enabled, and 200 optimizer runs in the
+  Hardhat build information;
+- the resolved Hardhat block gas limit and per-transaction gas setting;
+- three measured repetitions for every successful scalability configuration;
+- failed configurations reported as `not completed`, without imputed gas;
+- all nine governance scenarios and all governance-operation scaling points;
+- contract hashes matching the production contracts tested by Foundry.
+
 Each of the dependency-free invariant tests exposes a plain `targetContracts()`
 getter that returns just its own handler. That's reproducing the target list
 forge-std's `StdInvariant` normally maintains for you -- it's a getter Forge
