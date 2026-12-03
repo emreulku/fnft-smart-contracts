@@ -222,10 +222,6 @@ contract I2SupplyConservationInvariantTest {
         }
     }
 
-    function invariant_handlerIsExercised() public view {
-        require(handler.handlerCalls() > 0, "I2: handler received no calls");
-    }
-
     /// @dev Coverage guard evaluated after each invariant campaign. It prevents
     ///      a run containing only guarded/no-op calls from being reported as
     ///      meaningful supply-conservation evidence.

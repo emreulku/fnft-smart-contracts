@@ -75,9 +75,26 @@ contract recipients. It is a test-harness gap, not a production-contract
 issue: `AssetManager.fractionalize()` moves the NFT with a plain
 `transferFrom`, not a safe transfer, so the manager was never implicated.
 Fixed by giving each test contract a minimal `onERC721Received` that returns
-the correct selector. Decision Gate 1 stays open until a rerun shows a clean
-`forge test` execution across all five families, with the Foundry version,
-run counts, depth, and seed recorded.
+the correct selector.
+
+That fix let the actual invariant campaigns run (forge 1.10.1, 256 runs x 50
+depth, seed `0x20261203`, `evm_version = "paris"`). I1, I3, I4, I5, and the
+smoke test all came back clean -- every invariant in those files held across
+12,800 calls each, with zero property violations. I2 turned up one failure,
+but it's another test-code defect, not a DR3 violation: the real properties
+(`invariant_supplyIsConservedOrFullyBurned`,
+`invariant_redemptionIsACompleteBurn`) both passed. The one that failed,
+`invariant_handlerIsExercised`, checked `handler.handlerCalls() > 0` as a
+regular invariant -- which Forge also evaluates once right after `setUp()`,
+before the first handler call of each run, where that count is always zero
+by construction. It was redundant anyway: `afterInvariant()` already enforces
+the strictly stronger `successfulActions > 0`, which guarantees
+`handlerCalls() > 0` as a side effect. Removed the redundant check rather than
+rewrite it.
+
+Decision Gate 1 stays open until a rerun shows a clean `forge test` execution
+across all five families, with the Foundry version, run counts, depth, and
+seed recorded.
 
 I5 covers the functional side of DR4/DR5 -- snapshot, vote accounting,
 quorum, ties, finalization -- through R5-R7. DR10 is a separate
