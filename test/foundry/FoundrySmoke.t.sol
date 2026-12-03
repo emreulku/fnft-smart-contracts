@@ -23,6 +23,12 @@ contract FoundrySmokeTest {
         require(deployed != address(0), "smoke: deployment failed");
     }
 
+    /// @dev Same reason as the invariant test contracts: Asset.mint() uses _safeMint,
+    ///      which needs this contract to be able to receive the NFT it mints to itself.
+    function onERC721Received(address, address, uint256, bytes calldata) external pure returns (bytes4) {
+        return 0x150b7a02;
+    }
+
     function testCloneFractionalizationAndCustody() public {
         Asset asset = Asset(_deploy(vm.getCode("contracts/Asset.sol:Asset")));
         FractionalShareToken implementation = FractionalShareToken(

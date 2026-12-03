@@ -254,6 +254,13 @@ contract I5GovernanceSnapshotInvariantTest {
         require(deployed != address(0), "I5: deployment failed");
     }
 
+    /// @dev Lets this contract receive the NFT minted to it in setUp(); Asset.mint()
+    ///      uses OpenZeppelin's _safeMint, which checks for this on any contract recipient.
+    ///      Needed only so the harness can mint to itself -- not a claim about production code.
+    function onERC721Received(address, address, uint256, bytes calldata) external pure returns (bytes4) {
+        return 0x150b7a02;
+    }
+
     function setUp() public {
         asset = Asset(_deploy(vm.getCode("contracts/Asset.sol:Asset")));
         FractionalShareToken implementation = FractionalShareToken(

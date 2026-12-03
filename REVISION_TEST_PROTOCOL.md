@@ -62,13 +62,22 @@ same-input comparison to back it up.
 The deterministic suite is at 59 tests (54 from baseline, 5 added for this
 revision), and all 59 pass against the existing compiled artifacts.
 
-The Foundry side -- the smoke test and the I1-I5 invariant files -- is still
-marked `NOT RUNTIME-VALIDATED`, simply because `forge` isn't available in the
-environment these drafts were written in. Every one of them does pass a
-standalone Solidity 0.8.20 static compile (optimizer on, 200 runs,
-`evmVersion = "paris"`), but a clean compile isn't fuzz/invariant evidence on
-its own. Decision Gate 1 stays open until we have an actual `forge test` run
-with the Foundry version, run counts, depth, and seed written down.
+The first real `forge test` run (via the GitHub Actions workflow below, forge
+1.10.1, `evm_version = "paris"`) found a genuine defect that static compilation
+could never have caught: every `setUp()` mints the test NFT to `address(this)`,
+and `Asset.mint()` uses OpenZeppelin's `_safeMint`, which requires a contract
+recipient to implement `IERC721Receiver`. The dependency-free test contracts
+didn't, so all five invariant suites (and the smoke test) failed immediately
+with `ERC721: transfer to non ERC721Receiver implementer`, before any fuzzing
+even began. This never showed up under Hardhat because the baseline suite
+mints to EOA signers, and OpenZeppelin only runs the receiver check against
+contract recipients. It is a test-harness gap, not a production-contract
+issue: `AssetManager.fractionalize()` moves the NFT with a plain
+`transferFrom`, not a safe transfer, so the manager was never implicated.
+Fixed by giving each test contract a minimal `onERC721Received` that returns
+the correct selector. Decision Gate 1 stays open until a rerun shows a clean
+`forge test` execution across all five families, with the Foundry version,
+run counts, depth, and seed recorded.
 
 I5 covers the functional side of DR4/DR5 -- snapshot, vote accounting,
 quorum, ties, finalization -- through R5-R7. DR10 is a separate
