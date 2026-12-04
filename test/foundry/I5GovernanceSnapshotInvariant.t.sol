@@ -3,8 +3,9 @@ pragma solidity ^0.8.20;
 
 // RUNTIME-VALIDATED: executed with Foundry 1.10.1, Solidity 0.8.20,
 // evm_version = "paris", invariant runs = 256, depth = 50, and fixed seed
-// 0x20261203. Passed with zero property violations. Canonical GitHub Actions
-// run: 47183425219 (commit c0e0eb3bd7e9fec92974b51b8d0af8b0f8096e9b).
+// 0x20261203. Zero invariant violations were observed. Validated by GitHub
+// Actions runs 47183425219 and 47186197102; see the evidence release tagged
+// `jssse-revision-evidence-2026-12`.
 
 import "../../contracts/Asset.sol";
 import "../../contracts/AssetManager.sol";

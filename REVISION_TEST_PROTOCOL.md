@@ -26,13 +26,14 @@ different runs. That run has to use:
 - fixed token identifiers, allocation amounts, symbol, and rent value;
 - the exact Node.js, Hardhat, Solidity, OpenZeppelin, and EVM-hardfork versions
   recorded with the results;
-- the compiler target explicitly verified as `evmVersion = "paris"`; Hardhat
-  2.28.0 resolves this target in the evaluated project even though it is not
-  written in `hardhat.config.js`, while any standalone `solc` pipeline must set
-  `settings.evmVersion` explicitly rather than inherit solc 0.8.20's native
-  `shanghai` default;
-- the resolved block gas limit and per-transaction gas cap recorded from the
-  active Hardhat network configuration;
+- the compiler target explicitly pinned and verified as `evmVersion = "paris"`;
+  the canonical project sets it in `hardhat.config.js` and `scripts/compile.js`
+  (an earlier, unpinned baseline resolved the same target by default), and any
+  standalone `solc` pipeline must set `settings.evmVersion` explicitly rather
+  than inherit solc 0.8.20's native `shanghai` default;
+- the resolved block gas limit and per-transaction gas setting recorded from the
+  active Hardhat network configuration (these are Hardhat 2.28.0 defaults and
+  are not overridden in `hardhat.config.js`);
 - raw JSON or CSV output retained alongside the generated table and figure.
 
 Configurations that succeed report the gas we actually measured. Ones that
@@ -59,8 +60,9 @@ same-input comparison to back it up.
 
 ## Where things stand right now
 
-The deterministic suite is at 59 tests (54 from baseline, 5 added for this
-revision), and all 59 pass against the existing compiled artifacts.
+The deterministic suite contains 59 tests (54 baseline tests and 5 revision
+tests). All 59 passed after a clean recompilation in the canonical Hardhat
+workflow described under Decision Gate 2.
 
 The first real `forge test` run (via the GitHub Actions workflow below, forge
 1.10.1, `evm_version = "paris"`) found a genuine defect that static compilation
@@ -94,16 +96,31 @@ rewrite it.
 
 ## Decision Gate 1 -- Closed
 
-Decision Gate 1 closed after GitHub Actions run 47183425219 (commit
-`c0e0eb3bd7e9fec92974b51b8d0af8b0f8096e9b`, branch `jssse-revision-invariants`)
-came back clean: `Ran 6 test suites in 32.75s: 6 tests passed, 0 failed, 0
-skipped`. Foundry 1.10.1 ran the I1-I5 stateful-invariant campaigns with 256
-runs, depth 50, the fixed seed `0x20261203`, and `evm_version = "paris"`. All
-five invariant families and the smoke test passed with zero property
-violations, failed tests, or skipped tests. Artifact
-`foundry-revision-results-47183425219` (sha256
-`7bd4e38eb0c2fd8757c12141098b78747cb5afeb59b3471880059bf1bf54ce5a`) holds the
-full logs.
+Decision Gate 1 closed after two clean GitHub Actions runs of the Foundry
+workflow on branch `jssse-revision-invariants`.
+
+Run 47186197102 (commit `1647899`) is the canonical Foundry run. It reported
+`Ran 6 test suites in 36.93s: 6 tests passed, 0 failed, 0 skipped`. Foundry
+1.10.1 executed the I1-I5 stateful-invariant campaigns using 256 runs, depth 50,
+the fixed seed `0x20261203`, and `evm_version = "paris"`. All five invariant
+families and the smoke test passed with zero invariant violations. Artifact:
+`foundry-revision-results-47186197102`.
+
+Run 47183425219 (commit `c0e0eb3bd7e9fec92974b51b8d0af8b0f8096e9b`) was the
+first clean run and is retained as an independent reproducibility run. It
+reported `Ran 6 test suites in 32.75s: 6 tests passed, 0 failed, 0 skipped`
+with the same configuration. Artifact: `foundry-revision-results-47183425219`.
+The `contracts/` tree is identical in the two commits.
+
+Forge reports each invariant contract as one test-suite result. Accordingly,
+the summary `6 tests passed` represents five invariant suites and one
+smoke-test suite, rather than only six individual property checks. The five
+invariant suites contain 18 invariant functions in total: four each in I1, I3,
+I4, and I5, and two in I2.
+
+Artifact archive hashes are published in `SHA256SUMS.txt` in the evidence
+release tagged `jssse-revision-evidence-2026-12`, not in this file, because
+they identify the specific archived ZIP files.
 
 The two issues found along the way (missing `IERC721Receiver` support in the
 test contracts, and the redundant/misplaced coverage check in I2, both
@@ -135,6 +152,55 @@ Node.js 20 GitHub Actions job completes and its artifact has been checked for:
 - failed configurations reported as `not completed`, without imputed gas;
 - all nine governance scenarios and all governance-operation scaling points;
 - contract hashes matching the production contracts tested by Foundry.
+
+### Decision Gate 2 -- Closed
+
+Decision Gate 2 closed after GitHub Actions run 47191982850 (commit
+`b74c09dfe148c6ba185477389deef78635d59628`, branch `jssse-revision-invariants`)
+completed successfully. The canonical Hardhat workflow compiled 44 Solidity
+files with Solidity 0.8.20, `evmVersion = "paris"`, and the optimizer enabled
+for 200 runs. All 59 deterministic tests passed, with no failed or skipped
+tests.
+
+The resolved Hardhat 2.28.0 environment used a block gas limit of 30,000,000
+and a per-transaction gas setting of 16,777,216. Both came from the default
+Hardhat 2.28.0 network configuration, were recorded in `environment.json`, and
+were not explicitly overridden in `hardhat.config.js`. The Hardhat 2.28.0
+release notes state that Osaka became the default hardfork and that default
+gas limits were adjusted to Osaka's transaction limit. EIP-7825 caps the gas
+limit of an individual transaction at 2^24 = 16,777,216 and is part of the
+Fusaka upgrade, which went live on Ethereum mainnet on 3 December 2025. The
+simulated network hardfork was therefore `osaka`, whereas the generated
+contract bytecode targeted `paris`; these are different things and are reported
+separately.
+
+Each successful holder-scalability configuration was measured three times.
+Atomic initial allocation completed for 153 holders using 16,206,997 gas but
+did not complete for 154, 160, or 200 holders, which are reported as `not
+completed` without measured or imputed gas. The 153/154 transition is the
+completion boundary observed for the evaluated atomic-allocation
+implementation and input structure under that per-transaction gas setting. It
+is not a protocol-defined holder limit. The `distributeRent()` deposit cost
+remained 75,995 gas across all successful configurations. The nine governance
+scenarios produced their expected terminal states, while controlled proposal
+creation, voting, and finalization costs remained 298,494, 112,519, and 82,153
+gas, respectively, from 3 through 100 holders.
+
+The six production, interface, and test-mock Solidity-file hashes in
+`contract-sha256.txt` matched those of the canonical Foundry run's commit
+(`1647899`), and the `contracts/` tree is identical across commits `c0e0eb3`,
+`1647899`, and `b74c09d`. The deterministic, scalability, governance, and
+stateful-invariant evidence therefore comes from the same contract
+implementation. An earlier sandbox measurement for 153 holders (16,200,633 gas)
+differed from the canonical value; the difference is consistent with the
+different compilation pipelines but no causal attribution is made, because a
+controlled same-input comparison was not performed. Only the canonical values
+are reported.
+
+The complete logs and generated results are retained in artifact
+`hardhat-revision-results-47191982850`. Its archive hash, together with those of
+the two Foundry artifacts, is published in `SHA256SUMS.txt` in the evidence
+release tagged `jssse-revision-evidence-2026-12`.
 
 Each of the dependency-free invariant tests exposes a plain `targetContracts()`
 getter that returns just its own handler. That's reproducing the target list
