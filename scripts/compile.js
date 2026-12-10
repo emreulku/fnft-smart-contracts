@@ -45,6 +45,7 @@ function main() {
     language: "Solidity",
     sources,
     settings: {
+      evmVersion: "paris",
       optimizer: { enabled: true, runs: 200 },
       outputSelection: {
         "*": {
